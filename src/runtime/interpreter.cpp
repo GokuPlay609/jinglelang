@@ -155,6 +155,69 @@ Interpreter::Interpreter() {
         }
     );
     environment.define("export_sleigh", exportSleigh);
+
+    // --- V4: Control Room Commands ---
+
+    // set_sleigh_speed(speed)
+    std::shared_ptr<Callable> setSpeed = std::make_shared<NativeFunction>("set_sleigh_speed", 1,
+        [](Interpreter& interp, const std::vector<std::any>& args) -> std::any {
+            interp.renderer.config.movementSpeed = std::any_cast<double>(args[0]);
+            return nullptr;
+        }
+    );
+    environment.define("set_sleigh_speed", setSpeed);
+
+    // set_reindeer_sensitivity(sensitivity)
+    std::shared_ptr<Callable> setSens = std::make_shared<NativeFunction>("set_reindeer_sensitivity", 1,
+        [](Interpreter& interp, const std::vector<std::any>& args) -> std::any {
+            interp.renderer.config.mouseSensitivity = std::any_cast<double>(args[0]);
+            return nullptr;
+        }
+    );
+    environment.define("set_reindeer_sensitivity", setSens);
+
+    // teleport_sleigh(x, y, z)
+    std::shared_ptr<Callable> teleport = std::make_shared<NativeFunction>("teleport_sleigh", 3,
+        [](Interpreter& interp, const std::vector<std::any>& args) -> std::any {
+            double x = std::any_cast<double>(args[0]);
+            double y = std::any_cast<double>(args[1]);
+            double z = std::any_cast<double>(args[2]);
+            interp.renderer.camera.position = Vector3(x, y, z);
+            return nullptr;
+        }
+    );
+    environment.define("teleport_sleigh", teleport);
+    
+    // set_sleigh_window_size(width, height)
+    std::shared_ptr<Callable> setWinSize = std::make_shared<NativeFunction>("set_sleigh_window_size", 2,
+        [](Interpreter& interp, const std::vector<std::any>& args) -> std::any {
+            interp.renderer.config.windowWidth = static_cast<int>(std::any_cast<double>(args[0]));
+            interp.renderer.config.windowHeight = static_cast<int>(std::any_cast<double>(args[1]));
+            return nullptr;
+        }
+    );
+    environment.define("set_sleigh_window_size", setWinSize);
+
+    // set_sky_color(r, g, b) - range [0, 1]
+    std::shared_ptr<Callable> setSky = std::make_shared<NativeFunction>("set_sky_color", 3,
+        [](Interpreter& interp, const std::vector<std::any>& args) -> std::any {
+            double r = std::any_cast<double>(args[0]);
+            double g = std::any_cast<double>(args[1]);
+            double b = std::any_cast<double>(args[2]);
+            interp.renderer.config.skyColor = Vector3(r, g, b);
+            return nullptr;
+        }
+    );
+    environment.define("set_sky_color", setSky);
+
+    // set_fov(fov)
+    std::shared_ptr<Callable> setFov = std::make_shared<NativeFunction>("set_fov", 1,
+        [](Interpreter& interp, const std::vector<std::any>& args) -> std::any {
+            interp.renderer.config.fov = std::any_cast<double>(args[0]);
+            return nullptr;
+        }
+    );
+    environment.define("set_fov", setFov);
 }
 
 void Interpreter::interpret(const std::vector<std::unique_ptr<Stmt>>& statements) {

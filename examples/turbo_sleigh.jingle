@@ -1,0 +1,19 @@
+ho_ho_ho "Initializing Turbo Sleigh Protocol...";
+
+// Configure Engine Settings directly from Jingle!
+set_sleigh_window_size(1280, 720);
+set_sky_color(0.5, 0.0, 0.5); // Festive Purple Sky
+set_sleigh_speed(0.5); // 5x faster than default!
+set_reindeer_sensitivity(0.02); // 2x more sensitive!
+set_fov(600); // Zoomed in
+
+// Build a simple scene
+wrap_gift(0, 0, -5, 1.0);
+wrap_gift(2, 0, -5, 1.0);
+wrap_gift(-2, 0, -5, 1.0);
+
+teleport_sleigh(0, 2, 0); // Start high up
+
+ho_ho_ho "Controls are now super sensitive and fast!";
+ho_ho_ho "Opening 1280x720 window...";
+open_sleigh_window();

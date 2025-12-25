@@ -14,20 +14,22 @@ struct Camera {
     Camera() : position(0, 0, 2), yaw(0), pitch(0) {} // Start slightly back
     
     Vector3 forward() const {
-        return Vector3(
-            sin(yaw) * cos(pitch),
-            sin(pitch),
-            -cos(yaw) * cos(pitch)
-        );
+        return Vector3(sin(yaw) * cos(pitch), sin(pitch), -cos(yaw) * cos(pitch));
     }
     
     Vector3 right() const {
-        return Vector3(
-            cos(yaw), 
-            0, 
-            sin(yaw)
-        );
+        return Vector3(cos(yaw), 0, sin(yaw));
     }
+};
+
+struct RendererConfig {
+    int windowWidth = 800;
+    int windowHeight = 600;
+    double movementSpeed = 0.1;
+    double mouseSensitivity = 0.01;
+    double fov = 400.0;
+    Vector3 skyColor = Vector3(0, 5.0/255.0, 25.0/255.0); // Night Blue
+    bool wireframe = false; // Placeholder for mode
 };
 
 class Renderer {
@@ -38,6 +40,9 @@ public:
     
     // V3: Camera for interactive mode
     Camera camera;
+    
+    // V4: Configuration
+    RendererConfig config;
 
 private:
     Vector3 ray_color(const Ray& r, const HittableList& world);

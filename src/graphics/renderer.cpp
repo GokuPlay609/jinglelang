@@ -53,8 +53,8 @@ void Renderer::open_window(const HittableList& world) {
         return;
     }
 
-    const int width = 800;
-    const int height = 600;
+    const int width = config.windowWidth;
+    const int height = config.windowHeight;
 
     SDL_Window* window = SDL_CreateWindow("Jingle Sleigh Ride (WASD + Mouse)", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, width, height, SDL_WINDOW_SHOWN);
     if (window == NULL) {
@@ -65,7 +65,9 @@ void Renderer::open_window(const HittableList& world) {
     SDL_Renderer* renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
     
     // Capture mouse for first person look
-    SDL_SetRelativeMouseMode(SDL_TRUE);
+    if (SDL_SetRelativeMouseMode(SDL_TRUE) < 0) {
+        std::cerr << "Warning: Relative Mouse Mode not supported! " << SDL_GetError() << std::endl;
+    }
 
     bool quit = false;
     SDL_Event e;
@@ -78,24 +80,48 @@ void Renderer::open_window(const HittableList& world) {
                 quit = true;
             } else if (e.type == SDL_KEYDOWN) {
                 if (e.key.keysym.sym == SDLK_ESCAPE) quit = true;
-            } else if (e.type == SDL_MOUSEMOTION) {
-                camera.yaw += e.motion.xrel * 0.005;
-                camera.pitch -= e.motion.yrel * 0.005;
-            }
+            } 
+            // Removed SDL_MOUSEMOTION event handling here to use pumping below
         }
         
-        // WASD Movement
+        // Mouse Input (Pump)
+        int xrel, yrel;
+        SDL_GetRelativeMouseState(&xrel, &yrel);
+        camera.yaw += xrel * config.mouseSensitivity;
+        camera.pitch -= yrel * config.mouseSensitivity;
+
+        // Keyboard State
         const Uint8* currentKeyStates = SDL_GetKeyboardState(NULL);
-        double speed = 0.1;
+        double speed = config.movementSpeed;
+        double rotSpeed = 0.03;
+
+        // Movement
         if (currentKeyStates[SDL_SCANCODE_W]) camera.position += camera.forward() * speed;
         if (currentKeyStates[SDL_SCANCODE_S]) camera.position += camera.forward() * -speed;
         if (currentKeyStates[SDL_SCANCODE_A]) camera.position += camera.right() * -speed;
         if (currentKeyStates[SDL_SCANCODE_D]) camera.position += camera.right() * speed;
         if (currentKeyStates[SDL_SCANCODE_SPACE]) camera.position += Vector3(0, speed, 0);
         if (currentKeyStates[SDL_SCANCODE_LSHIFT]) camera.position += Vector3(0, -speed, 0);
+        
+        // Manual Rotation Fallback (Arrow Keys)
+        if (currentKeyStates[SDL_SCANCODE_LEFT]) camera.yaw -= rotSpeed;
+        if (currentKeyStates[SDL_SCANCODE_RIGHT]) camera.yaw += rotSpeed;
+        if (currentKeyStates[SDL_SCANCODE_UP]) camera.pitch += rotSpeed;
+        if (currentKeyStates[SDL_SCANCODE_DOWN]) camera.pitch -= rotSpeed;
 
-        // 2. Clear Screen (Night Blue)
-        SDL_SetRenderDrawColor(renderer, 0, 5, 25, 255); 
+        // Debug Title
+        std::string title = "Pos: " + std::to_string(camera.position.x()) + "," + 
+                            std::to_string(camera.position.y()) + "," + 
+                            std::to_string(camera.position.z()) + 
+                            " | Yaw: " + std::to_string(camera.yaw);
+        SDL_SetWindowTitle(window, title.c_str());
+
+        // 2. Clear Screen (Configurable Sky)
+        SDL_SetRenderDrawColor(renderer, 
+            (int)(config.skyColor.x()*255), 
+            (int)(config.skyColor.y()*255), 
+            (int)(config.skyColor.z()*255), 
+            255); 
         SDL_RenderClear(renderer);
 
         // 3. Render Scene (Rasterization)
@@ -132,23 +158,28 @@ Vector3 Renderer::project(Vector3 p, int width, int height) {
     double y2 = y * cp - z * sp;
     double z2 = y * sp + z * cp;
     
-    // If behind camera, return indicator
-    if (z2 <= 0.1) return Vector3(0, 0, -1);
+    // Camera looks down -Z axis.
+    // So "depth" in front of camera is -z2.
+    double depth = -z2;
+
+    // If behind camera (depth <= small epsilon), return indicator
+    if (depth <= 0.1) return Vector3(0, 0, -1);
     
     // Perspective Divide
-    double fov = 400.0; // zoom factor
-    double px = (x / z2) * fov + width / 2.0;
-    double py = height / 2.0 - (y2 / z2) * fov; // Invert Y for screen coords
+    double fov = config.fov; // zoom factor
+    // x is Right, y is Up.
+    double px = (x / depth) * fov + width / 2.0;
+    double py = height / 2.0 - (y2 / depth) * fov; // Invert Y for screen coords
     
-    return Vector3(px, py, z2);
+    return Vector3(px, py, depth);
 }
 
 void Renderer::draw_line_3d(SDL_Renderer* renderer, Vector3 p1, Vector3 p2, int width, int height) {
     Vector3 s1 = project(p1, width, height);
     Vector3 s2 = project(p2, width, height);
     
-    // Simple clipping: if either point is behind camera (z < 0), don't draw
-    // (A real engine would clip the line at the near plane)
+    // Clipping based on returned depth (stored in z component of s1/s2)
+    // We stored 'depth' in z, which is positive for visible points
     if (s1.z() > 0 && s2.z() > 0) {
         SDL_RenderDrawLine(renderer, (int)s1.x(), (int)s1.y(), (int)s2.x(), (int)s2.y());
     }

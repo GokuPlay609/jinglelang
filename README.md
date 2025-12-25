@@ -31,6 +31,14 @@ Forget boring keywords. In Jingle, you code with Christmas spirit:
 
 - `export_sleigh("model.obj")`: Export scene to 3D model file.
 
+### The Control Room (V4 - Engine Configuration)
+- `set_sleigh_speed(speed)`: Set WASD movement speed (default: 0.1).
+- `set_reindeer_sensitivity(sens)`: Set Mouse sensitivity (default: 0.01).
+- `set_sleigh_window_size(w, h)`: Set window resolution.
+- `set_sky_color(r, g, b)`: Set background color (0.0-1.0).
+- `set_fov(fov)`: Set field of view zoom factor.
+- `teleport_sleigh(x, y, z)`: Teleport camera.
+
 ## Controls (Sleigh Ride Mode)
 When you run `open_sleigh_window()`, the interactive engine starts:
 - **Mouse**: Look around.

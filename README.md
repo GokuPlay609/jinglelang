@@ -29,6 +29,15 @@ Forget boring keywords. In Jingle, you code with Christmas spirit:
 - `finish_toy()`: Add shape to scene.
 - `export_sleigh("model.obj")`: Export scene to 3D model file.
 
+- `export_sleigh("model.obj")`: Export scene to 3D model file.
+
+## Controls (Sleigh Ride Mode)
+When you run `open_sleigh_window()`, the interactive engine starts:
+- **Mouse**: Look around.
+- **W/A/S/D**: Move.
+- **Space/Shift**: Up/Down.
+- **ESC**: Exit.
+
 ## Installation
 
 ```bash

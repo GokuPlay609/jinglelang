@@ -53,11 +53,10 @@ void Renderer::open_window(const HittableList& world) {
         return;
     }
 
-    const auto aspect_ratio = 16.0 / 9.0;
-    const int image_width = 800; // Bigger window
-    const int image_height = static_cast<int>(image_width / aspect_ratio);
+    const int width = 800;
+    const int height = 600;
 
-    SDL_Window* window = SDL_CreateWindow("Jingle Workshop 3D View", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, image_width, image_height, SDL_WINDOW_SHOWN);
+    SDL_Window* window = SDL_CreateWindow("Jingle Sleigh Ride (WASD + Mouse)", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, width, height, SDL_WINDOW_SHOWN);
     if (window == NULL) {
         std::cerr << "Window could not be created! SDL_Error: " << SDL_GetError() << std::endl;
         return;
@@ -65,53 +64,161 @@ void Renderer::open_window(const HittableList& world) {
 
     SDL_Renderer* renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
     
-    // Clear screen to black first
-    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
-    SDL_RenderClear(renderer);
-    SDL_RenderPresent(renderer);
-
-    Vector3 lower_left_corner(-2.0, -1.0, -1.0);
-    Vector3 horizontal(4.0, 0.0, 0.0);
-    Vector3 vertical(0.0, 2.0, 0.0);
-    Vector3 origin(0.0, 0.0, 0.0);
-
-    // Initial Render
-    SDL_Event e;
-    for (int j = image_height - 1; j >= 0; --j) {
-         // Keep window responsive during render
-         while (SDL_PollEvent(&e)) { if (e.type == SDL_QUIT) return; }
-         
-         for (int i = 0; i < image_width; ++i) {
-            auto u = double(i) / (image_width - 1);
-            auto v = double(j) / (image_height - 1);
-            Ray r(origin, lower_left_corner + u*horizontal + v*vertical - origin);
-            Vector3 pixel_color = ray_color(r, world);
-            
-            SDL_SetRenderDrawColor(renderer, 
-                static_cast<int>(255.999 * pixel_color.x()),
-                static_cast<int>(255.999 * pixel_color.y()),
-                static_cast<int>(255.999 * pixel_color.z()), 
-                255);
-            SDL_RenderDrawPoint(renderer, i, image_height - 1 - j);
-        }
-        // Update screen every scanline or so to see progress
-        if (j % 10 == 0) SDL_RenderPresent(renderer);
-    }
-    SDL_RenderPresent(renderer);
+    // Capture mouse for first person look
+    SDL_SetRelativeMouseMode(SDL_TRUE);
 
     bool quit = false;
+    SDL_Event e;
+    
+    // Main Game Loop (V3)
     while (!quit) {
+        // 1. Input Handling
         while (SDL_PollEvent(&e) != 0) {
             if (e.type == SDL_QUIT) {
                 quit = true;
+            } else if (e.type == SDL_KEYDOWN) {
+                if (e.key.keysym.sym == SDLK_ESCAPE) quit = true;
+            } else if (e.type == SDL_MOUSEMOTION) {
+                camera.yaw += e.motion.xrel * 0.005;
+                camera.pitch -= e.motion.yrel * 0.005;
             }
         }
-        SDL_Delay(100);
+        
+        // WASD Movement
+        const Uint8* currentKeyStates = SDL_GetKeyboardState(NULL);
+        double speed = 0.1;
+        if (currentKeyStates[SDL_SCANCODE_W]) camera.position += camera.forward() * speed;
+        if (currentKeyStates[SDL_SCANCODE_S]) camera.position += camera.forward() * -speed;
+        if (currentKeyStates[SDL_SCANCODE_A]) camera.position += camera.right() * -speed;
+        if (currentKeyStates[SDL_SCANCODE_D]) camera.position += camera.right() * speed;
+        if (currentKeyStates[SDL_SCANCODE_SPACE]) camera.position += Vector3(0, speed, 0);
+        if (currentKeyStates[SDL_SCANCODE_LSHIFT]) camera.position += Vector3(0, -speed, 0);
+
+        // 2. Clear Screen (Night Blue)
+        SDL_SetRenderDrawColor(renderer, 0, 5, 25, 255); 
+        SDL_RenderClear(renderer);
+
+        // 3. Render Scene (Rasterization)
+        render_scene_rasterized(renderer, world, width, height);
+        
+        // 4. Swap Buffers
+        SDL_RenderPresent(renderer);
+        
+        SDL_Delay(16); // ~60 FPS cap
     }
 
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
     SDL_Quit();
+}
+
+// Simple Perspective Projection
+Vector3 Renderer::project(Vector3 p, int width, int height) {
+    // Translate relative to camera
+    Vector3 relative = p - camera.position;
+    
+    // Rotate relative to camera orientation (Inverse Rotation Matrix)
+    // Simplified for Yaw/Pitch
+    double cp = cos(camera.pitch);
+    double sp = sin(camera.pitch);
+    double cy = cos(camera.yaw);
+    double sy = sin(camera.yaw);
+    
+    // Rotate Y (Yaw) then X (Pitch)
+    double x = relative.x() * cy - relative.z() * sy;
+    double z = relative.x() * sy + relative.z() * cy;
+    double y = relative.y();
+    
+    double y2 = y * cp - z * sp;
+    double z2 = y * sp + z * cp;
+    
+    // If behind camera, return indicator
+    if (z2 <= 0.1) return Vector3(0, 0, -1);
+    
+    // Perspective Divide
+    double fov = 400.0; // zoom factor
+    double px = (x / z2) * fov + width / 2.0;
+    double py = height / 2.0 - (y2 / z2) * fov; // Invert Y for screen coords
+    
+    return Vector3(px, py, z2);
+}
+
+void Renderer::draw_line_3d(SDL_Renderer* renderer, Vector3 p1, Vector3 p2, int width, int height) {
+    Vector3 s1 = project(p1, width, height);
+    Vector3 s2 = project(p2, width, height);
+    
+    // Simple clipping: if either point is behind camera (z < 0), don't draw
+    // (A real engine would clip the line at the near plane)
+    if (s1.z() > 0 && s2.z() > 0) {
+        SDL_RenderDrawLine(renderer, (int)s1.x(), (int)s1.y(), (int)s2.x(), (int)s2.y());
+    }
+}
+
+void Renderer::render_scene_rasterized(SDL_Renderer* renderer, const HittableList& world, int width, int height) {
+    for (const auto& object : world.objects) {
+        // Get Color
+        Vector3 c = object->getColor();
+        SDL_SetRenderDrawColor(renderer, (int)(c.x()*255), (int)(c.y()*255), (int)(c.z()*255), 255);
+
+        // Rasterize Primitives
+        // Sphere (Approximate with 3 circles)
+        auto sphere = std::dynamic_pointer_cast<Sphere>(object);
+        if (sphere) {
+             // Draw 3 orthogonal circles
+             for(int i=0; i<360; i+=20) {
+                 double rad = i * 3.14159 / 180.0;
+                 double rad2 = (i+20) * 3.14159 / 180.0;
+                 // Circle XY
+                 draw_line_3d(renderer, 
+                    sphere->center + Vector3(cos(rad)*sphere->radius, sin(rad)*sphere->radius, 0),
+                    sphere->center + Vector3(cos(rad2)*sphere->radius, sin(rad2)*sphere->radius, 0), width, height);
+                 // Circle XZ
+                 draw_line_3d(renderer, 
+                    sphere->center + Vector3(cos(rad)*sphere->radius, 0, sin(rad)*sphere->radius),
+                    sphere->center + Vector3(cos(rad2)*sphere->radius, 0, sin(rad2)*sphere->radius), width, height);
+             }
+        }
+        
+        // Cube (Wireframe box)
+        auto cube = std::dynamic_pointer_cast<Cube>(object);
+        if (cube) {
+            Vector3 v[8];
+            Vector3 min = cube->min;
+            Vector3 max = cube->max;
+            v[0] = Vector3(min.x(), min.y(), min.z());
+            v[1] = Vector3(max.x(), min.y(), min.z());
+            v[2] = Vector3(max.x(), max.y(), min.z());
+            v[3] = Vector3(min.x(), max.y(), min.z());
+            v[4] = Vector3(min.x(), min.y(), max.z());
+            v[5] = Vector3(max.x(), min.y(), max.z());
+            v[6] = Vector3(max.x(), max.y(), max.z());
+            v[7] = Vector3(min.x(), max.y(), max.z());
+            
+            // Edges
+            draw_line_3d(renderer, v[0], v[1], width, height); draw_line_3d(renderer, v[1], v[2], width, height);
+            draw_line_3d(renderer, v[2], v[3], width, height); draw_line_3d(renderer, v[3], v[0], width, height);
+            
+            draw_line_3d(renderer, v[4], v[5], width, height); draw_line_3d(renderer, v[5], v[6], width, height);
+            draw_line_3d(renderer, v[6], v[7], width, height); draw_line_3d(renderer, v[7], v[4], width, height);
+            
+            draw_line_3d(renderer, v[0], v[4], width, height); draw_line_3d(renderer, v[1], v[5], width, height);
+            draw_line_3d(renderer, v[2], v[6], width, height); draw_line_3d(renderer, v[3], v[7], width, height);
+        }
+        
+        // Mesh (Wireframe Triangles)
+        auto mesh = std::dynamic_pointer_cast<Mesh>(object);
+        if (mesh) {
+            for (size_t i = 0; i < mesh->indices.size(); i += 3) {
+                Vector3 v0 = mesh->vertices[mesh->indices[i]];
+                Vector3 v1 = mesh->vertices[mesh->indices[i+1]];
+                Vector3 v2 = mesh->vertices[mesh->indices[i+2]];
+                
+                draw_line_3d(renderer, v0, v1, width, height);
+                draw_line_3d(renderer, v1, v2, width, height);
+                draw_line_3d(renderer, v2, v0, width, height);
+            }
+        }
+    }
 }
 
 Vector3 Renderer::ray_color(const Ray& r, const HittableList& world) {

@@ -6,12 +6,44 @@
 #include <vector>
 #include <SDL2/SDL.h>
 
+struct Camera {
+    Vector3 position;
+    double yaw;   // Rotation around Y axis (in radians)
+    double pitch; // Rotation around X axis (in radians)
+    
+    Camera() : position(0, 0, 2), yaw(0), pitch(0) {} // Start slightly back
+    
+    Vector3 forward() const {
+        return Vector3(
+            sin(yaw) * cos(pitch),
+            sin(pitch),
+            -cos(yaw) * cos(pitch)
+        );
+    }
+    
+    Vector3 right() const {
+        return Vector3(
+            cos(yaw), 
+            0, 
+            sin(yaw)
+        );
+    }
+};
+
 class Renderer {
 public:
     void render(const HittableList& world, const std::string& filename);
     void open_window(const HittableList& world);
     void export_obj(const HittableList& world, const std::string& filename);
+    
+    // V3: Camera for interactive mode
+    Camera camera;
 
 private:
     Vector3 ray_color(const Ray& r, const HittableList& world);
+    
+    // V3: Rasterization Helpers
+    void render_scene_rasterized(SDL_Renderer* renderer, const HittableList& world, int width, int height);
+    void draw_line_3d(SDL_Renderer* renderer, Vector3 p1, Vector3 p2, int width, int height);
+    Vector3 project(Vector3 p, int width, int height);
 };

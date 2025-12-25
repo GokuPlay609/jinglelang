@@ -1,0 +1,7 @@
+ho_ho_ho "Jingle Bells, Jingle Bells!";
+present x = 10;
+ho_ho_ho "Stocks contains: " + x;
+build_snowman(0, -0.5, -3);
+decorate_tree(1.5, -0.5, -3);
+capture_magic("christmas.png");
+ho_ho_ho "Photo taken! Check christmas.png";

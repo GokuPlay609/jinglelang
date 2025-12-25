@@ -1,0 +1,18 @@
+# Binaries
+jingle
+*.o
+*.a
+*.out
+
+# Images (generated)
+*.ppm
+*.png
+
+# Specfic test outputs
+christmas.ppm
+gift.png
+christmas.png
+
+# System
+.DS_Store
+Thumbs.db

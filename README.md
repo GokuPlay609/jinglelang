@@ -1,0 +1,51 @@
+# Jingle Language 🎄
+
+**Jingle** is the most festive programming language ever created. It runs on the "Santa Core" interpreter and features the "Workshop" 3D engine.
+
+## The Festive Syntax
+
+Forget boring keywords. In Jingle, you code with Christmas spirit:
+
+| Feature | Old Boring Name | **Jingle Name** |
+| :--- | :--- | :--- |
+| Variable | `var` / `gift` | `present` |
+| Print | `print` / `sayho` | `ho_ho_ho` |
+| If | `if` | `check_list` (As in "check it twice") |
+| Else | `else` | `nice` |
+| While | `while` | `sleigh_loop` |
+
+### The Workshop (3D Commands)
+
+- `build_snowman(x, y, z)`: Build a snowmanfriend.
+- `decorate_tree(x, y, z)`: Place a festive tree.
+- `wrap_gift(x, y, z, size)`: Create a 3D gift box.
+- `capture_magic("filename.png")`: Save your creation as an image.
+- `open_sleigh_window()`: View your creation live.
+
+## Installation
+
+```bash
+./install_jingle.sh
+```
+
+## Example Script
+
+```jingle
+ho_ho_ho "Merry Christmas!";
+
+present joy = 100;
+check_list (joy > 50) {
+    ho_ho_ho "You have been very good!";
+} nice {
+    ho_ho_ho "Coal for you.";
+}
+
+build_snowman(0, 0, -5);
+decorate_tree(2, 0, -5);
+wrap_gift(-2, 0, -5, 1.0);
+
+capture_magic("holiday_card.png");
+open_sleigh_window();
+```
+
+Happy Coding! 🎅

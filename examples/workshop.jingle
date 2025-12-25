@@ -1,0 +1,9 @@
+ho_ho_ho "Welcome to the Jingle Workshop!";
+wrap_gift(0, 0, -3, 1.5);
+build_snowman(2, -0.5, -3);
+
+ho_ho_ho "Taking a PNG photo...";
+capture_magic("gift.png");
+
+ho_ho_ho "Opening window for live view...";
+open_sleigh_window();

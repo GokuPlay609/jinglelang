@@ -27,6 +27,7 @@ public:
 
     // Public for NativeFunctions to access
     std::shared_ptr<HittableList> scene;
+    std::shared_ptr<Mesh> pendingMesh; 
     Renderer renderer;
 
 private:

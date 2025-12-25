@@ -1,0 +1,24 @@
+ho_ho_ho "Time to make a custom Star Toy!";
+
+start_toy();
+
+// A simple pyramid/star shape
+// Base (Triangle)
+add_star(-1, -1, -3); // 0: Left
+add_star( 1, -1, -3); // 1: Right
+add_star( 0,  1, -3); // 2: Top
+// Peak
+add_star( 0,  0, -2); // 3: Peak (closer to camera)
+
+// Connect faces
+connect_stars(0, 1, 2); // Base
+connect_stars(0, 1, 3); // Front
+connect_stars(1, 2, 3); // Right
+connect_stars(2, 0, 3); // Left
+
+finish_toy();
+
+capture_magic("my_star.png");
+ho_ho_ho "Exporting to 3D Model...";
+export_sleigh("my_star.obj");
+open_sleigh_window();

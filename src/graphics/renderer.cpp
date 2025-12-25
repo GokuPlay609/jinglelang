@@ -125,3 +125,65 @@ Vector3 Renderer::ray_color(const Ray& r, const HittableList& world) {
     // Dark Night Sky: Black to Deep Blue
     return (1.0-t)*Vector3(0.0, 0.0, 0.0) + t*Vector3(0.0, 0.0, 0.2);
 }
+
+void Renderer::export_obj(const HittableList& scene, const std::string& filename) {
+    std::ofstream file(filename);
+    if (!file.is_open()) {
+        std::cerr << "Could not open file " << filename << " for export." << std::endl;
+        return;
+    }
+
+    file << "# Jingle Sleigh Export\n";
+    file << "o JingleScene\n";
+
+    int vertexOffset = 1;
+
+    for (const auto& obj : scene.objects) {
+        // Try to cast to Mesh
+        auto mesh = std::dynamic_pointer_cast<Mesh>(obj);
+        if (mesh) {
+            file << "g Mesh_" << vertexOffset << "\n";
+            for (const auto& v : mesh->vertices) {
+                file << "v " << v.x() << " " << v.y() << " " << v.z() << "\n";
+            }
+            for (size_t i = 0; i < mesh->indices.size(); i += 3) {
+                 file << "f " << (mesh->indices[i] + vertexOffset) << " " 
+                              << (mesh->indices[i+1] + vertexOffset) << " " 
+                              << (mesh->indices[i+2] + vertexOffset) << "\n";
+            }
+            vertexOffset += mesh->vertices.size();
+        }
+        
+        // Let's add simple Cube export
+        auto cube = std::dynamic_pointer_cast<Cube>(obj);
+        if (cube) {
+            double s = cube->size / 2.0;
+            Vector3 c = cube->center;
+            // 8 vertices
+            Vector3 v[8] = {
+                c + Vector3(-s, -s, -s), c + Vector3(s, -s, -s), c + Vector3(s, s, -s), c + Vector3(-s, s, -s),
+                c + Vector3(-s, -s, s), c + Vector3(s, -s, s), c + Vector3(s, s, s), c + Vector3(-s, s, s)
+            };
+            for(int k=0; k<8; k++) file << "v " << v[k].x() << " " << v[k].y() << " " << v[k].z() << "\n";
+            
+            // 6 faces (2 triangles each) - naive indices mapping
+            int indices[] = {
+                0,1,2, 0,2,3, // back
+                4,5,6, 4,6,7, // front
+                0,1,5, 0,5,4, // bottom
+                2,3,7, 2,7,6, // top
+                0,3,7, 0,7,4, // left
+                1,2,6, 1,6,5  // right
+            };
+            
+            for(int k=0; k<36; k+=3) {
+                 file << "f " << (indices[k] + vertexOffset) << " " 
+                              << (indices[k+1] + vertexOffset) << " " 
+                              << (indices[k+2] + vertexOffset) << "\n";
+            }
+            vertexOffset += 8;
+        }
+    }
+    
+    file.close();
+}

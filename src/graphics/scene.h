@@ -120,6 +120,44 @@ public:
     Vector3 min, max;
 };
 
+class Triangle : public Hittable {
+public:
+    Triangle(Vector3 _v0, Vector3 _v1, Vector3 _v2, Vector3 c) 
+        : v0(_v0), v1(_v1), v2(_v2), color(c) {}
+
+    virtual Vector3 getColor() const override { return color; }
+
+    virtual bool hit(const Ray& r, double t_min, double t_max, HitRecord& rec) const override {
+        Vector3 v0v1 = v1 - v0;
+        Vector3 v0v2 = v2 - v0;
+        Vector3 pvec = cross(r.direction(), v0v2);
+        double det = dot(v0v1, pvec);
+
+        // if det is near zero, ray lies in plane of triangle
+        if (std::fabs(det) < 1e-8) return false;
+        double invDet = 1.0 / det;
+
+        Vector3 tvec = r.origin() - v0;
+        double u = dot(tvec, pvec) * invDet;
+        if (u < 0 || u > 1) return false;
+
+        Vector3 qvec = cross(tvec, v0v1);
+        double v = dot(r.direction(), qvec) * invDet;
+        if (v < 0 || u + v > 1) return false;
+
+        double t = dot(v0v2, qvec) * invDet;
+        if (t < t_min || t > t_max) return false;
+
+        rec.t = t;
+        rec.p = r.at(t);
+        rec.normal = unit_vector(cross(v0v1, v0v2));
+        return true;
+    }
+
+    Vector3 v0, v1, v2;
+    Vector3 color;
+};
+
 class HittableList : public Hittable {
 public:
     HittableList() {}
@@ -139,7 +177,7 @@ public:
                 closest_so_far = temp_rec.t;
                 rec = temp_rec;
                 // Hack: Carry color back
-                rec.normal = object->getColor(); // Stashing color in normal for simplified material-less renderer
+                rec.normal = object->getColor(); 
             }
         }
 
@@ -148,4 +186,29 @@ public:
 
 public:
     std::vector<std::shared_ptr<Hittable>> objects;
+};
+
+class Mesh : public Hittable {
+public:
+    Mesh() {}
+    
+    void add_vertex(Vector3 v) { vertices.push_back(v); }
+    void add_triangle(int i0, int i1, int i2) {
+        if (i0>=0 && (size_t)i0<vertices.size() && i1>=0 && (size_t)i1<vertices.size() && i2>=0 && (size_t)i2<vertices.size()) {
+             indices.push_back(i0);
+             indices.push_back(i1);
+             indices.push_back(i2);
+             triangles.add(std::make_shared<Triangle>(vertices[i0], vertices[i1], vertices[i2], Vector3(1,1,1))); 
+        }
+    }
+    
+    virtual Vector3 getColor() const override { return Vector3(1,1,1); }
+
+    virtual bool hit(const Ray& r, double t_min, double t_max, HitRecord& rec) const override {
+        return triangles.hit(r, t_min, t_max, rec);
+    }
+    
+    std::vector<Vector3> vertices;
+    std::vector<int> indices;
+    HittableList triangles;
 };

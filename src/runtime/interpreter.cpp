@@ -82,6 +82,79 @@ Interpreter::Interpreter() {
         }
     );
     environment.define("open_sleigh_window", openSleighWindow);
+
+    // start_toy()
+    std::shared_ptr<Callable> startToy = std::make_shared<NativeFunction>("start_toy", 0,
+        [](Interpreter& interp, const std::vector<std::any>& args) -> std::any {
+            (void)args;
+            std::cout << "Starting a new toy construction..." << std::endl;
+            interp.pendingMesh = std::make_shared<Mesh>();
+            return nullptr;
+        }
+    );
+    environment.define("start_toy", startToy);
+
+    // add_star(x, y, z)
+    std::shared_ptr<Callable> addStar = std::make_shared<NativeFunction>("add_star", 3,
+        [](Interpreter& interp, const std::vector<std::any>& args) -> std::any {
+            double x = std::any_cast<double>(args[0]);
+            double y = std::any_cast<double>(args[1]);
+            double z = std::any_cast<double>(args[2]);
+            
+            if (interp.pendingMesh) {
+                interp.pendingMesh->add_vertex(Vector3(x, y, z));
+            } else {
+                throw std::runtime_error("Must call start_toy() before adding stars!");
+            }
+            return nullptr;
+        }
+    );
+    environment.define("add_star", addStar);
+
+    // connect_stars(i1, i2, i3)
+    std::shared_ptr<Callable> connectStars = std::make_shared<NativeFunction>("connect_stars", 3,
+        [](Interpreter& interp, const std::vector<std::any>& args) -> std::any {
+            int i0 = static_cast<int>(std::any_cast<double>(args[0]));
+            int i1 = static_cast<int>(std::any_cast<double>(args[1]));
+            int i2 = static_cast<int>(std::any_cast<double>(args[2]));
+            
+            if (interp.pendingMesh) {
+                interp.pendingMesh->add_triangle(i0, i1, i2);
+            } else {
+                throw std::runtime_error("Must call start_toy() before connecting stars!");
+            }
+            return nullptr;
+        }
+    );
+    environment.define("connect_stars", connectStars);
+
+    // finish_toy()
+    std::shared_ptr<Callable> finishToy = std::make_shared<NativeFunction>("finish_toy", 0,
+        [](Interpreter& interp, const std::vector<std::any>& args) -> std::any {
+            (void)args;
+            if (interp.pendingMesh) {
+                std::cout << "Toy finished and added to workshop!" << std::endl;
+                interp.scene->add(interp.pendingMesh);
+                interp.pendingMesh = nullptr;
+            } else {
+                throw std::runtime_error("No toy to finish!");
+            }
+            return nullptr;
+        }
+    );
+    environment.define("finish_toy", finishToy);
+
+    // export_sleigh("filename.obj")
+    std::shared_ptr<Callable> exportSleigh = std::make_shared<NativeFunction>("export_sleigh", 1,
+        [](Interpreter& interp, const std::vector<std::any>& args) -> std::any {
+            std::string filename = std::any_cast<std::string>(args[0]);
+            std::cout << "Loading Sleigh with 3D models to: " << filename << "..." << std::endl;
+            interp.renderer.export_obj(*interp.scene, filename);
+            std::cout << "Sleigh loaded! Export complete." << std::endl;
+            return nullptr;
+        }
+    );
+    environment.define("export_sleigh", exportSleigh);
 }
 
 void Interpreter::interpret(const std::vector<std::unique_ptr<Stmt>>& statements) {

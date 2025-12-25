@@ -22,6 +22,13 @@ Forget boring keywords. In Jingle, you code with Christmas spirit:
 - `capture_magic("filename.png")`: Save your creation as an image.
 - `open_sleigh_window()`: View your creation live.
 
+### The Toy Maker (V2 - Custom Shapes)
+- `start_toy()`: Begin a new shape.
+- `add_star(x, y, z)`: Add a vertex.
+- `connect_stars(i1, i2, i3)`: Create a face between 3 stars.
+- `finish_toy()`: Add shape to scene.
+- `export_sleigh("model.obj")`: Export scene to 3D model file.
+
 ## Installation
 
 ```bash
